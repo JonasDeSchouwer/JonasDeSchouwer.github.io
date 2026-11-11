@@ -1,0 +1,21 @@
+---
+import { getCollection, render } from 'astro:content';
+import Post from '../../layouts/Post.astro';
+import Figure from '../../components/Figure.astro';
+import FigureRow from '../../components/FigureRow.astro';
+import Note from '../../components/Note.astro';
+import Quiz from '../../components/Quiz.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+---
+
+<Post post={post} headings={headings}>
+  {/* Components available in every post without an import. */}
+  <Content components={{ Figure, FigureRow, Note, Quiz }} />
+</Post>

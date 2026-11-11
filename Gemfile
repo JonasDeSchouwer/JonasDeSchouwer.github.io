@@ -1,32 +1,15 @@
 source "https://rubygems.org"
 
-# Hello! This is where you manage which Jekyll version is used to run.
-# When you want to use a different version, change it below, save the
-# file and run `bundle install`. Run Jekyll with `bundle exec`, like so:
-#
-#     bundle exec jekyll serve
-#
-# This will help ensure the proper Jekyll version is running.
-# Happy Jekylling!
-gem "jekyll", "~> 3.9.3"
+# The site is built by `.github/workflows/pages.yml`, not by the GitHub Pages
+# default build. So we are not limited to the `github-pages` gem and its plugin
+# whitelist. Run locally with `pixi run serve` (see `pixi.toml`).
+gem "jekyll", "~> 4.4"
 
 gem "jekyll-theme-hydejack", "~> 9.1"
 
-# IMPORTANT: The followign gem is used to compile math formulas to 
-# KaTeX during site building.
-#
-# There are a couple of things to know about this gem:
-# *  It is not supported on GitHub Pages. 
-#    You have to build the site on your machine before uploading to GitHub,
-#    or use a more permissive cloud building tool such as Netlify.
-# *  You need some kind of JavaScript runtime on your machine.
-#    Usually installing NodeJS will suffice. 
-#    For details, see <https://github.com/kramdown/math-katex#documentation>
-#
-# If you're using the MathJax math engine instead, free to remove the line below:
+# Renders math to HTML at build time (no math JavaScript in the browser).
+# ExecJS needs a JavaScript runtime; duktape is embedded, so Node is not required.
 gem "kramdown-math-katex"
-
-# A JavaScript runtime for ruby that helps with running the katex gem above.
 gem "duktape"
 
 # Fixes `jekyll serve` in ruby 3
@@ -44,16 +27,13 @@ group :jekyll_plugins do
   gem "jekyll-sitemap"
   gem "jekyll-titles-from-headings"
   gem "jekyll-include-cache"
-  gem "github-pages", "228"
-
-  # Non-Github Pages plugins:
-  gem "jekyll-last-modified-at"
   gem "jekyll-compose"
+  gem "jekyll-scholar", "~> 7.1"   # BibTeX citations for blog posts
 end
 
 gem 'wdm', '>= 0.1.0' if Gem.win_platform?
 gem "tzinfo-data" if Gem.win_platform?
 gem "rake", ">= 12.3.3"
 gem "kramdown", ">= 2.3.2"
-gem 'nokogiri'
+gem 'nokogiri'                     # used by _plugins/article.rb
 gem 'listen', '~> 3.2'

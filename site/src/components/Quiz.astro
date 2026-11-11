@@ -1,0 +1,188 @@
+---
+// A multiple-choice quiz with a "reveal" button. Works without JavaScript:
+// a hidden checkbox toggles the answer, and CSS marks right and wrong picks.
+//
+// The default slot is the answer (Markdown in MDX).
+
+interface Option {
+  /** Option text. Inline HTML is allowed (e.g. <code>). */
+  html: string;
+  correct?: boolean;
+}
+interface Question {
+  legend: string;
+  options: Option[];
+}
+interface Props {
+  id: string;
+  questions: Question[];
+  prompt?: string;
+}
+
+const { id, questions, prompt } = Astro.props;
+---
+
+<div class="quiz wide" id={id}>
+  <input type="checkbox" id={`${id}-reveal`} class="quiz-toggle" hidden />
+  {prompt && <p class="quiz-prompt">{prompt}</p>}
+  <div class="quiz-cols" style={`--q: ${questions.length}`}>
+    {
+      questions.map((q, qi) => (
+        <fieldset>
+          <legend>{q.legend}</legend>
+          {q.options.map((o) => (
+            <label class:list={['quiz-opt', { 'is-correct': o.correct }]}>
+              <input type="radio" name={`${id}-${qi}`} />
+              <span set:html={o.html} />
+            </label>
+          ))}
+        </fieldset>
+      ))
+    }
+  </div>
+  <label for={`${id}-reveal`} class="quiz-reveal" role="button" tabindex="0">Reveal the answer</label>
+  <div class="quiz-answer">
+    <slot />
+  </div>
+</div>
+
+<script>
+  // Keyboard support for the label-as-button.
+  document.querySelectorAll<HTMLLabelElement>('.quiz-reveal').forEach((btn) => {
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        btn.click();
+      }
+    });
+  });
+</script>
+
+<style>
+  .quiz {
+    margin: 2.5rem 0;
+    padding: 1.5rem 1.5rem 1.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--bg-raised);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+  .quiz-prompt {
+    margin: 0 0 1rem;
+    font-weight: 600;
+  }
+  .quiz-cols {
+    display: grid;
+    grid-template-columns: repeat(var(--q), minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  @media (max-width: 720px) {
+    .quiz-cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  legend {
+    padding: 0;
+    margin-bottom: 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  .quiz-opt {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    margin: 0 0 0.4rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+  .quiz-opt:hover {
+    border-color: var(--rule-strong);
+    background: var(--surface);
+  }
+  .quiz-opt:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .quiz-opt input {
+    flex: none;
+    margin: 0.2em 0 0;
+    accent-color: var(--accent);
+  }
+  .quiz-opt :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+  .quiz-reveal {
+    display: inline-block;
+    margin-top: 0.9rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 8px;
+    background: var(--fg);
+    color: var(--bg);
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .quiz-reveal:hover {
+    opacity: 0.88;
+  }
+  .quiz-answer {
+    display: none;
+    margin-top: 1.5rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  .quiz-toggle:checked ~ .quiz-answer {
+    display: block;
+  }
+  .quiz-toggle:checked ~ .quiz-reveal {
+    display: none;
+  }
+  .quiz-toggle:checked ~ .quiz-cols .quiz-opt {
+    cursor: default;
+    pointer-events: none;
+  }
+  .quiz-toggle:checked ~ .quiz-cols .quiz-opt.is-correct {
+    border-color: var(--ok);
+    background: color-mix(in srgb, var(--ok) 12%, transparent);
+  }
+  .quiz-toggle:checked ~ .quiz-cols .quiz-opt.is-correct::after {
+    content: '✓';
+    margin-left: auto;
+    color: var(--ok);
+    font-weight: 700;
+  }
+  .quiz-toggle:checked ~ .quiz-cols .quiz-opt:not(.is-correct):has(input:checked) {
+    border-color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 9%, transparent);
+    color: var(--fg-muted);
+  }
+  .quiz-answer :global(.figure-row) {
+    margin: 1.5rem 0;
+  }
+  @media (min-width: 1024px) {
+    .quiz-answer :global(.figure-row.wide) {
+      width: 100%;
+    }
+  }
+</style>

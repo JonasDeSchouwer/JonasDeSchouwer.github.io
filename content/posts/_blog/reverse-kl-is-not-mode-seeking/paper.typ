@@ -184,7 +184,7 @@ Two columns, each with options:
 
 [A submit button.]
 
-[After the submit button is clicked the following two charts are shown:]
+[After the submit button is clicked the following two charts are plotted (where the line is drawn incrementally):]
 
 
 #grid(columns: 2, gutter: 6pt,

@@ -1,0 +1,42 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: Pick<MarkdownHeading, 'depth' | 'slug' | 'text'>[];
+}
+
+type Node = Props['headings'][number] & { children: Props['headings'] };
+
+// h2 -> top level, h3 -> nested under the preceding h2.
+const tree: Node[] = [];
+for (const h of Astro.props.headings) {
+  if (h.depth === 2 || tree.length === 0) tree.push({ ...h, children: [] });
+  else tree.at(-1)!.children.push(h);
+}
+---
+
+<nav class="toc" aria-label="Table of contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    {
+      tree.map((h) => (
+        <li>
+          <a href={`#${h.slug}`} data-toc={h.slug}>
+            {h.text}
+          </a>
+          {h.children.length > 0 && (
+            <ol>
+              {h.children.map((c) => (
+                <li>
+                  <a href={`#${c.slug}`} data-toc={c.slug} data-toc-parent={h.slug}>
+                    {c.text}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

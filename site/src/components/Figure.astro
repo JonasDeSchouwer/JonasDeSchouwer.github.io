@@ -1,0 +1,59 @@
+---
+// Usage in MDX:
+//
+//   import plot from './plot.png'
+//
+//   <Figure src={plot} alt="…">
+//   Caption in **Markdown**, with citations [@key].
+//   </Figure>
+//
+// Without `src`, the children are the figure body (e.g. a table) and the
+// caption comes from the `caption` prop (HTML string) or `slot="caption"`.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  src?: ImageMetadata;
+  alt?: string;
+  caption?: string;
+  /** Extend into the sidenote margin on wide screens. */
+  wide?: boolean;
+}
+
+const { src, alt = '', caption, wide = false } = Astro.props;
+const isSvg = src?.format === 'svg';
+const sizes = wide
+  ? '(min-width: 1024px) 972px, (min-width: 640px) 680px, 100vw'
+  : '(min-width: 640px) 680px, 100vw';
+---
+
+<figure class:list={['figure', { wide }]}>
+  {
+    src ? (
+      <>
+        <div class="figure-media">
+          {isSvg ? (
+            <img src={src.src} width={src.width} height={src.height} alt={alt} loading="lazy" decoding="async" />
+          ) : (
+            <Image src={src} alt={alt} widths={[480, 720, 1080, src.width]} sizes={sizes} />
+          )}
+        </div>
+        {Astro.slots.has('default') && (
+          <figcaption>
+            <slot />
+          </figcaption>
+        )}
+      </>
+    ) : (
+      <>
+        <slot />
+        {(caption || Astro.slots.has('caption')) && (
+          <figcaption>
+            {caption && <Fragment set:html={caption} />}
+            <slot name="caption" />
+          </figcaption>
+        )}
+      </>
+    )
+  }
+</figure>

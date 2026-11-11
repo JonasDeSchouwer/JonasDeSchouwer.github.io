@@ -1,0 +1,803 @@
+/* ==========================================================================
+   Post layout
+
+   ≥ 1280px   [ TOC | text | sidenotes ]   (TOC sticky in the left column)
+   1024–1279  [ text | sidenotes ]          (TOC collapses into the article)
+   < 1024     [ text ]                      (sidenotes open on tap)
+   ========================================================================== */
+
+.post-shell {
+  display: grid;
+  grid-template-columns: minmax(1.25rem, 1fr) minmax(0, var(--measure)) minmax(1.25rem, 1fr);
+  padding-top: 4.5rem;
+}
+.post {
+  grid-column: 2;
+  min-width: 0;
+}
+.toc-rail {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .post-shell {
+    grid-template-columns:
+      minmax(2rem, 1fr) minmax(0, var(--measure)) calc(var(--sn-w) + var(--sn-gap))
+      minmax(2rem, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .post-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--measure)) minmax(0, 1fr);
+  }
+  .toc-rail {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    width: var(--toc-w);
+    margin-right: 3.5rem;
+    /* Start the TOC level with the article body, not the title. */
+    padding-top: var(--toc-offset, 0);
+  }
+  .toc-inline {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Post header
+   ========================================================================== */
+
+.post-header {
+  margin-bottom: 2.75rem;
+}
+.post-kicker {
+  margin: 0 0 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--fg-faint);
+}
+.post-kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+.post-kicker a:hover {
+  color: var(--fg);
+}
+.post-header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 2.875rem);
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.post-dek {
+  margin: 1.1rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  text-wrap: pretty;
+}
+.post-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 1.5rem;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.875rem;
+  color: var(--fg-muted);
+}
+.post-byline a {
+  color: var(--fg);
+  text-decoration: none;
+  font-weight: 500;
+}
+.post-byline a:hover {
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Table of contents
+   ========================================================================== */
+
+.toc {
+  position: sticky;
+  top: calc(var(--header-h) + 2rem);
+  max-height: calc(100vh - var(--header-h) - 4rem);
+  overflow-y: auto;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  scrollbar-width: thin;
+}
+.toc-title {
+  margin: 0 0 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+.toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.toc li {
+  margin: 0;
+}
+.toc a {
+  display: block;
+  padding: 0.3rem 0 0.3rem 0.85rem;
+  border-left: 1px solid var(--rule);
+  color: var(--fg-faint);
+  text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+.toc ol ol a {
+  padding-left: 1.6rem;
+  font-size: 0.78rem;
+}
+.toc a:hover {
+  color: var(--fg);
+}
+.toc a.is-active {
+  color: var(--fg);
+  border-left-color: var(--fg);
+}
+.toc a.is-parent-active {
+  color: var(--fg-muted);
+}
+
+.toc-inline {
+  margin: 0 0 2.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+.toc-inline summary {
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--fg-muted);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+}
+.toc-inline summary::-webkit-details-marker {
+  display: none;
+}
+.toc-inline summary::after {
+  content: '+';
+  color: var(--fg-faint);
+}
+.toc-inline[open] summary::after {
+  content: '−';
+}
+.toc-inline .toc {
+  position: static;
+  max-height: none;
+  padding: 0 1rem 0.9rem;
+}
+.toc-inline .toc-title {
+  display: none;
+}
+
+/* ==========================================================================
+   Body typography
+   ========================================================================== */
+
+.post-body {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.65;
+  font-optical-sizing: auto;
+  hanging-punctuation: first;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+.post-body > :first-child {
+  margin-top: 0;
+}
+.post-body p {
+  margin: 0 0 1.3em;
+}
+.post-body h2,
+.post-body h3,
+.post-body h4 {
+  font-family: var(--font-sans);
+  color: var(--fg);
+  font-variant-numeric: normal;
+  text-wrap: balance;
+  clear: right; /* never start a section beside a dangling sidenote */
+}
+.post-body h2 {
+  margin: 3.75rem 0 1.1rem;
+  font-size: 1.625rem;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.022em;
+}
+.post-body h3 {
+  margin: 2.75rem 0 0.9rem;
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+.post-body h2 + h3 {
+  margin-top: 1.5rem;
+}
+.post-body strong {
+  font-weight: 650;
+}
+.post-body ul,
+.post-body ol {
+  margin: 0 0 1.3em;
+  padding-left: 1.4em;
+}
+.post-body li {
+  margin: 0 0 0.45em;
+  padding-left: 0.2em;
+}
+.post-body li::marker {
+  color: var(--fg-faint);
+  font-variant-numeric: lining-nums;
+}
+.post-body hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 3rem 0;
+}
+
+/* Inline code */
+.post-body :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.78em;
+  line-height: 1;
+  padding: 0.1em 0.28em;
+  border-radius: 4px;
+  background: var(--surface);
+  color: color-mix(in srgb, var(--fg) 92%, var(--accent));
+  font-variant-ligatures: none;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Code blocks (Shiki) */
+.post-body pre,
+.post-citation pre {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  padding: 1rem 1.15rem;
+  border-radius: 8px;
+  border: 1px solid var(--rule);
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+:root[data-theme='dark'] .astro-code,
+:root[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: var(--shiki-dark-bg) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .astro-code,
+  :root:not([data-theme='light']) .astro-code span {
+    color: var(--shiki-dark) !important;
+    background-color: var(--shiki-dark-bg) !important;
+  }
+}
+
+/* Quotes */
+.post-body blockquote {
+  margin: 1.75rem 0;
+  padding: 0.1rem 0 0.1rem 1.25rem;
+  border-left: 2px solid var(--rule-strong);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--fg) 88%, var(--bg));
+}
+.post-body blockquote p {
+  margin: 0 0 0.6em;
+}
+.post-body blockquote footer {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--fg-faint);
+}
+.post-body blockquote footer em {
+  font-style: normal;
+  color: var(--fg-muted);
+}
+.post-body blockquote footer .cite {
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.post-body blockquote strong {
+  font-weight: 650;
+  color: var(--fg);
+}
+
+/* Tables */
+.post-body table {
+  width: 100%;
+  margin: 1.75rem 0 0;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums lining-nums;
+  border-top: 1px solid var(--rule-strong);
+  border-bottom: 1px solid var(--rule-strong);
+}
+.post-body th,
+.post-body td {
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  vertical-align: baseline;
+}
+.post-body th:first-child,
+.post-body td:first-child {
+  padding-left: 0;
+}
+.post-body th:last-child,
+.post-body td:last-child {
+  padding-right: 0;
+}
+.post-body thead th {
+  font-weight: 600;
+  border-bottom: 1px solid var(--rule);
+  color: var(--fg);
+}
+.post-body tbody tr + tr td,
+.post-body tbody tr + tr th {
+  border-top: 1px solid color-mix(in srgb, var(--rule) 60%, transparent);
+}
+.post-body tbody th {
+  font-weight: 500;
+}
+.post-body figure table {
+  margin: 0;
+}
+.table-scroll {
+  overflow-x: auto;
+  margin: 1.75rem 0;
+}
+.table-scroll table {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .post-body table:not(.table-scroll table) {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* Math */
+.post-body .katex {
+  font-size: 1.06em;
+}
+.post-body .katex-display {
+  margin: 1.5rem 0;
+  padding: 0.25rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.post-body .katex-display > .katex {
+  font-size: 1.04em;
+  /* Wide equations scroll; keep the \tag after the equation instead of on top of it. */
+  width: max-content;
+  min-width: 100%;
+}
+.post-body .katex-display .katex-html:has(> .tag) {
+  padding-right: 2.75em;
+}
+/* Set by a script in Post.astro on equations wider than the text column. */
+@media (min-width: 1024px) {
+  .post-body .katex-display.is-wide {
+    width: calc(100% + var(--sn-gap) + var(--sn-w));
+    clear: right;
+  }
+}
+
+/* ==========================================================================
+   Sidenotes (Tufte-style; markup from src/plugins/remark-sidenotes.mjs)
+   ========================================================================== */
+
+.sidenote-number {
+  font-family: var(--font-sans);
+  font-size: 0.66em;
+  font-weight: 600;
+  line-height: 0;
+  vertical-align: super;
+  color: var(--accent);
+  padding: 0 0.08em 0 0.12em;
+  font-variant-numeric: lining-nums;
+}
+.margin-toggle {
+  display: none;
+}
+.sidenote {
+  float: right;
+  clear: right;
+  position: relative;
+  width: var(--sn-w);
+  margin: 0.35rem calc(-1 * (var(--sn-w) + var(--sn-gap))) 1.25rem 0;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  font-variant-numeric: lining-nums;
+  color: var(--fg-muted);
+  text-align: left;
+  hanging-punctuation: none;
+  transition: color 0.15s;
+}
+.sidenote-num {
+  font-weight: 600;
+  color: var(--accent);
+  margin-right: 0.4em;
+}
+.sidenote-p {
+  display: inline;
+}
+.sidenote-p + .sidenote-p {
+  display: block;
+  margin-top: 0.5em;
+}
+.sidenote-number:hover + .margin-toggle + .sidenote {
+  color: var(--fg);
+}
+
+@media (max-width: 1023px) {
+  .sidenote-number {
+    cursor: pointer;
+    padding: 0.35em 0.2em;
+  }
+  .sidenote-number::before {
+    content: '[';
+    color: var(--fg-faint);
+  }
+  .sidenote-number::after {
+    content: ']';
+    color: var(--fg-faint);
+  }
+  .sidenote {
+    display: none;
+  }
+  .margin-toggle:checked + .sidenote {
+    display: block;
+    float: none;
+    width: auto;
+    margin: 0.75rem 0;
+    padding: 0.75rem 0.9rem;
+    font-size: 0.8125rem;
+    background: var(--surface);
+    border-radius: 6px;
+  }
+}
+
+/* ==========================================================================
+   Citations (markup from src/plugins/remark-citations.mjs)
+   ========================================================================== */
+
+.cite {
+  color: var(--fg-muted);
+  text-decoration-line: none;
+  white-space: nowrap;
+}
+.cite:hover,
+.cite:focus-visible {
+  color: var(--accent);
+  text-decoration-line: underline;
+}
+.cite-missing {
+  color: var(--bad);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+.cite-group {
+  color: var(--fg-muted);
+}
+
+.cite-popover {
+  position: fixed;
+  z-index: 50;
+  width: max-content;
+  max-width: min(25rem, calc(100vw - 1.5rem));
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 0.12s, transform 0.12s;
+  pointer-events: none;
+}
+.cite-popover.is-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.cite-popover .ref-title {
+  display: block;
+  color: var(--fg);
+  font-weight: 550;
+  margin: 0.15rem 0;
+}
+
+/* ==========================================================================
+   References
+   ========================================================================== */
+
+.references {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  font-variant-numeric: lining-nums;
+}
+.references li {
+  margin: 0 -0.6rem 0.35rem;
+  padding: 0.35rem 0.6rem 0.35rem 2.1rem;
+  text-indent: -1.5rem;
+  border-radius: 6px;
+  transition: background-color 0.6s;
+}
+.references li:target {
+  background: var(--mark);
+}
+.ref-title {
+  color: var(--fg);
+}
+.ref-link {
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Figures (component: src/components/Figure.astro)
+   ========================================================================== */
+
+.figure {
+  margin: 2.25rem 0;
+}
+.figure-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+.figure figcaption {
+  margin-top: 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--fg-muted);
+  font-variant-numeric: lining-nums;
+  text-wrap: pretty;
+}
+.figure.wide figcaption {
+  max-width: var(--measure);
+}
+.figure figcaption p {
+  margin: 0;
+}
+.figure figcaption p + p {
+  margin-top: 0.4em;
+}
+.figure figcaption strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* Matplotlib figures have white backgrounds: keep them on a white card in dark mode. */
+:root[data-theme='dark'] .figure-media img {
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.4rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .figure-media img {
+    background: #fff;
+    border-radius: 6px;
+    padding: 0.4rem;
+  }
+}
+
+.figure-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: 1.75rem;
+  margin: 2.25rem 0;
+}
+.figure-row > .figure {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .figure-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Elements that extend into the sidenote margin. */
+@media (min-width: 1024px) {
+  .post-body .wide {
+    width: calc(100% + var(--sn-gap) + var(--sn-w));
+    max-width: none;
+    clear: right;
+  }
+}
+
+/* ==========================================================================
+   Callouts (component: src/components/Note.astro)
+   ========================================================================== */
+
+.note {
+  margin: 2rem 0;
+  padding: 1rem 1.25rem 0.1rem;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.note-title {
+  margin: 0 0 0.4rem !important;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+.note p {
+  margin-bottom: 0.9em;
+}
+
+/* ==========================================================================
+   End matter: citation block
+   ========================================================================== */
+
+.post-end {
+  margin-top: 4.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--rule);
+  clear: both;
+}
+.post-citation h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.post-citation p {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--fg-muted);
+}
+.post-citation .cite-as {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--fg);
+  padding: 0.85rem 1rem;
+  border-left: 2px solid var(--rule-strong);
+  background: var(--surface);
+  border-radius: 0 6px 6px 0;
+}
+.code-wrap {
+  position: relative;
+}
+.code-wrap pre {
+  background: var(--surface);
+  color: var(--fg);
+  margin: 0;
+}
+.copy-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem 0.55rem;
+  font: 500 0.75rem var(--font-sans);
+  color: var(--fg-muted);
+  background: var(--bg-raised);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.copy-btn:hover {
+  color: var(--fg);
+  border-color: var(--rule-strong);
+}
+
+/* medium-zoom overlay above the sticky header */
+.medium-zoom-overlay,
+.medium-zoom-image--opened {
+  z-index: 60;
+}
+
+/* ==========================================================================
+   Post-specific: schematic table (reverse-kl post)
+   ========================================================================== */
+
+.schematic th,
+.schematic td {
+  white-space: nowrap;
+}
+.schematic tbody th {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--fg-muted);
+}
+.schematic td {
+  color: var(--fg-faint);
+}
+.schematic td.hit {
+  color: var(--fg);
+  font-weight: 600;
+}
+.schematic td.hedge {
+  color: var(--bad);
+}
+.schematic .bar {
+  display: inline-block;
+  width: 3.5em;
+  height: 0.6em;
+  margin-right: 0.45em;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* ==========================================================================
+   Small screens
+   ========================================================================== */
+
+@media (max-width: 640px) {
+  .post-shell {
+    padding-top: 2.25rem;
+  }
+  .post-header {
+    margin-bottom: 2rem;
+  }
+  .post-kicker {
+    margin-bottom: 0.75rem;
+  }
+  .post-dek {
+    font-size: 1.125rem;
+  }
+  .post-byline {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+  }
+  .post-body {
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+  .post-body h2 {
+    margin-top: 3rem;
+    font-size: 1.4rem;
+  }
+  .post-body blockquote {
+    padding-left: 1rem;
+    font-size: 1rem;
+  }
+  .note {
+    padding: 0.9rem 1rem 0.1rem;
+    font-size: 1rem;
+  }
+}

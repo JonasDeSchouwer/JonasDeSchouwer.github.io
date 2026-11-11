@@ -1,0 +1,12 @@
+---
+// Side-by-side figures. Wide (extends into the sidenote margin) by default.
+interface Props {
+  cols?: number;
+  wide?: boolean;
+}
+const { cols = 2, wide = true } = Astro.props;
+---
+
+<div class:list={['figure-row', { wide }]} style={`--cols: ${cols}`}>
+  <slot />
+</div>

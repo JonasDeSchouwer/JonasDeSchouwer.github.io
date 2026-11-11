@@ -1,0 +1,24 @@
+[workspace]
+name = "website"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64"]
+
+[dependencies]
+ruby = "3.3.*"
+c-compiler = "*"     # Ruby expects conda's compiler names; the system gcc is not enough
+cxx-compiler = "*"
+make = "*"
+nodejs = "22.*"      # Astro site in site/
+pnpm = "*"
+
+[tasks]
+# Jekyll site (current live site)
+install = "bundle install"
+serve = { cmd = "bundle exec jekyll serve --livereload", depends-on = ["install"] }
+
+# Astro site (site/)
+site-install = { cmd = "pnpm install", cwd = "site" }
+site-dev = { cmd = "pnpm dev", cwd = "site", depends-on = ["site-install"] }
+site-build = { cmd = "pnpm build", cwd = "site", depends-on = ["site-install"] }
+site-preview = { cmd = "pnpm preview", cwd = "site" }
+site-check = { cmd = "pnpm check", cwd = "site", depends-on = ["site-install"] }

@@ -1,0 +1,257 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
+import Base from './Base.astro';
+import Toc from '../components/Toc.astro';
+import 'katex/dist/katex.min.css';
+import '../styles/post.css';
+import { plain, smartQuotes } from '../posts';
+
+interface Props {
+  post: CollectionEntry<'blog'>;
+  headings: MarkdownHeading[];
+}
+
+const { post, headings } = Astro.props;
+const { title, description, date, updated, authors, citeKey } = post.data;
+
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+// Frontmatter is not run through SmartyPants, so curl quotes and render *italics* here.
+const dekHtml = escapeHtml(smartQuotes(description.trim()))
+  .replace(/&quot;/g, '"')
+  .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+const plainDescription = plain(description);
+
+const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const url = new URL(`/blog/${post.id}/`, Astro.site).href;
+
+const tocHeadings = [
+  ...headings.filter((h) => h.depth === 2 || h.depth === 3),
+  { depth: 2, slug: 'citation', text: 'Citation' },
+];
+
+// "Cite this post"
+const authorNames = authors.map((a) => a.name);
+const lastFirst = (n: string) => {
+  const parts = n.split(' ');
+  // Keep particles such as "De" with the last name.
+  const i = parts.findIndex((p, j) => j > 0 && /^(de|van|von|der|den|di|da|le|la)$/i.test(p));
+  const split = i > 0 ? i : parts.length - 1;
+  return `${parts.slice(split).join(' ')}, ${parts.slice(0, split).join(' ')}`;
+};
+const year = date.getUTCFullYear();
+const key = citeKey ?? `${lastFirst(authorNames[0]).split(',')[0].replace(/\W/g, '').toLowerCase()}${year}${post.id.split('-')[0]}`;
+const citeAs = `${authorNames.join(', ')}, “${title},” ${fmt(date)}.`;
+const bibtex = [
+  `@misc{${key},`,
+  `  author = {${authors.map((a) => lastFirst(a.name)).join(' and ')}},`,
+  `  title  = {${title}},`,
+  `  year   = {${year}},`,
+  `  month  = {${date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }).toLowerCase()}},`,
+  `  url    = {${url}}`,
+  `}`,
+].join('\n');
+---
+
+<Base title={title} description={plainDescription} ogType="article" publishedTime={date}>
+  <div class="post-shell">
+    <aside class="toc-rail">
+      <Toc headings={tocHeadings} />
+    </aside>
+
+    <article class="post">
+      <header class="post-header">
+        <p class="post-kicker"><a href="/blog/">Blog</a></p>
+        <h1>{title}</h1>
+        <p class="post-dek" set:html={dekHtml} />
+        <div class="post-byline">
+          <span>
+            {
+              authors.map((a, i) => (
+                <>
+                  {i > 0 && (i === authors.length - 1 ? ' and ' : ', ')}
+                  {a.url ? <a href={a.url}>{a.name}</a> : <span>{a.name}</span>}
+                </>
+              ))
+            }
+          </span>
+          <time datetime={date.toISOString()}>{fmt(date)}</time>
+          {updated && <span>Updated {fmt(updated)}</span>}
+        </div>
+      </header>
+
+      <details class="toc-inline">
+        <summary>Contents</summary>
+        <Toc headings={tocHeadings} />
+      </details>
+
+      <div class="post-body">
+        <slot />
+      </div>
+
+      <footer class="post-end">
+        <section class="post-citation">
+          <h2 id="citation">Citation</h2>
+          <p>Please cite this work as:</p>
+          <p class="cite-as">{citeAs}</p>
+          <p>Or use the BibTeX entry:</p>
+          <div class="code-wrap">
+            <pre><code>{bibtex}</code></pre>
+            <button class="copy-btn" type="button" data-copy={bibtex}>Copy</button>
+          </div>
+        </section>
+      </footer>
+    </article>
+  </div>
+</Base>
+
+<script>
+  import mediumZoom from 'medium-zoom';
+
+  // --- Align the sticky TOC with the start of the article body -------------
+  const rail = document.querySelector<HTMLElement>('.toc-rail');
+  const header = document.querySelector<HTMLElement>('.post-header');
+  const alignToc = () => {
+    if (rail && header) rail.style.setProperty('--toc-offset', `${header.offsetHeight + 44}px`);
+  };
+  alignToc();
+  addEventListener('resize', alignToc);
+
+  // --- Let equations wider than the text column use the sidenote margin --------
+  const displays = [...document.querySelectorAll<HTMLElement>('.post-body .katex-display')];
+  const widenMath = () => {
+    for (const d of displays) {
+      d.classList.remove('is-wide');
+      if (d.scrollWidth > d.clientWidth + 1) d.classList.add('is-wide');
+    }
+  };
+  widenMath();
+  document.fonts?.ready.then(widenMath);
+  addEventListener('resize', widenMath);
+
+  // --- Highlight the current section in the TOC ------------------------------
+  const targets = [...document.querySelectorAll<HTMLElement>('.post-body h2[id], .post-body h3[id], #citation')];
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a[data-toc]')];
+  let ticking = false;
+  const updateToc = () => {
+    ticking = false;
+    const line = innerHeight * 0.25;
+    let current: HTMLElement | undefined;
+    for (const t of targets) {
+      if (t.getBoundingClientRect().top <= line) current = t;
+      else break;
+    }
+    // At the bottom of the page, the last section is current.
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) current = targets.at(-1);
+    const id = current?.id;
+    const parent = links.find((a) => a.dataset.toc === id)?.dataset.tocParent;
+    for (const a of links) {
+      a.classList.toggle('is-active', a.dataset.toc === id);
+      a.classList.toggle('is-parent-active', !!parent && a.dataset.toc === parent);
+    }
+  };
+  addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateToc);
+      }
+    },
+    { passive: true },
+  );
+  updateToc();
+
+  // Close the inline TOC after picking a section.
+  document.querySelectorAll('.toc-inline a').forEach((a) =>
+    a.addEventListener('click', () => a.closest('details')?.removeAttribute('open')),
+  );
+
+  // --- Citation previews -------------------------------------------------------
+  // Hovering or focusing a citation shows its reference-list entry.
+  const pop = document.createElement('div');
+  pop.className = 'cite-popover';
+  pop.setAttribute('role', 'tooltip');
+  pop.id = 'cite-popover';
+  document.body.append(pop);
+  let showTimer: number | undefined;
+  let hideTimer: number | undefined;
+  let anchor: HTMLElement | null = null;
+
+  const place = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    const left = Math.max(12, Math.min(r.left, innerWidth - pw - 12));
+    const below = r.bottom + 8;
+    const top = below + ph > innerHeight - 12 ? r.top - ph - 8 : below;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+  };
+  const show = (el: HTMLElement) => {
+    const entry = document.getElementById(`ref-${el.dataset.ref}`);
+    if (!entry) return;
+    clearTimeout(hideTimer);
+    anchor = el;
+    pop.innerHTML = entry.innerHTML;
+    el.setAttribute('aria-describedby', pop.id);
+    place(el);
+    pop.classList.add('is-open');
+  };
+  const hide = () => {
+    pop.classList.remove('is-open');
+    anchor?.removeAttribute('aria-describedby');
+    anchor = null;
+  };
+  const scheduleHide = () => {
+    clearTimeout(showTimer);
+    hideTimer = window.setTimeout(hide, 180);
+  };
+  const citeFrom = (t: EventTarget | null) => (t instanceof Element ? t.closest<HTMLElement>('a.cite[data-ref]') : null);
+
+  if (matchMedia('(hover: hover)').matches) {
+    document.addEventListener('mouseover', (e) => {
+      const c = citeFrom(e.target);
+      if (c) {
+        clearTimeout(hideTimer);
+        clearTimeout(showTimer);
+        showTimer = window.setTimeout(() => show(c), 140);
+      } else if (e.target instanceof Node && pop.contains(e.target)) {
+        clearTimeout(hideTimer);
+      }
+    });
+    document.addEventListener('mouseout', (e) => {
+      if (citeFrom(e.target) || (e.target instanceof Node && pop.contains(e.target))) scheduleHide();
+    });
+  }
+  document.addEventListener('focusin', (e) => {
+    const c = citeFrom(e.target);
+    if (c) show(c);
+  });
+  document.addEventListener('focusout', (e) => {
+    if (citeFrom(e.target)) scheduleHide();
+  });
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && hide());
+  addEventListener('scroll', () => anchor && hide(), { passive: true });
+
+  // Briefly highlight a reference when jumping to it.
+  document.addEventListener('click', (e) => {
+    if (citeFrom(e.target)) hide();
+  });
+
+  // --- Figure zoom -------------------------------------------------------------
+  mediumZoom('.figure-media img', { margin: 32, background: 'var(--bg)' });
+
+  // --- Copy BibTeX ---------------------------------------------------------------
+  document.querySelectorAll<HTMLButtonElement>('.copy-btn').forEach((btn) =>
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? '');
+        btn.textContent = 'Copied';
+      } catch {
+        btn.textContent = 'Press Ctrl+C';
+      }
+      setTimeout(() => (btn.textContent = 'Copy'), 1600);
+    }),
+  );
+</script>

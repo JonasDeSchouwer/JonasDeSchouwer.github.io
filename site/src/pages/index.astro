@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
+import { getPosts } from '../posts';
+import { SITE } from '../site';
+
+const posts = (await getPosts()).slice(0, 5);
+---
+
+<Base>
+  <div class="page">
+    <h1>{SITE.name}</h1>
+    <p class="page-lede">{SITE.tagline}.</p>
+    <PostList posts={posts} />
+  </div>
+</Base>

@@ -1,0 +1,23 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { plain } from '../posts';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+}
+const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+
+<ul class="post-list">
+  {
+    Astro.props.posts.map((p) => (
+      <li>
+        <a href={`/blog/${p.id}/`}>
+          <h2>{p.data.title}</h2>
+          <p>{plain(p.data.description)}</p>
+        </a>
+        <time datetime={p.data.date.toISOString()}>{fmt(p.data.date)}</time>
+      </li>
+    ))
+  }
+</ul>
