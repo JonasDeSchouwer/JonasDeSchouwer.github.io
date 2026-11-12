@@ -16,7 +16,19 @@ import valUnkE3 from './val_p1_unknown_e3.png';
 import valNllE4 from './val_nll_e4.png';
 import valUnkE4 from './val_p1_unknown_e4.png';
 
-In the past few years, reverse KL has become a common objective for on-policy distillation and its variants[^opd], and a common regularizer in RL post-training[^rl]. As a motivation, these papers often refer to the folklore knowledge that *reverse KL is mode-seeking, whereas forward KL is mode-covering*.
+
+Over the past few years, *distillation* has received widespread attention as an efficient way for transferring knowledge and capabilities from a large, capable *teacher model* to a smaller *student model*.
+
+Almost all distillation methods train the student to match the teacher's next-token distribution at each context by minimizing a token-level divergence:
+
+$$
+\mathcal{L}_{\mathrm{distill}}(\theta)
+= \mathbb{E}_{c \sim \mathcal{D}}\!\left[
+d\!\left(p_{\mathrm{teacher}}(\,\cdot \mid c),\, p_{\mathrm{student}}(\,\cdot \mid c)\right)
+\right],
+$$
+
+Reverse KL, where the divergence $d$ is the KL divergence from the teacher w.r.t. the student, has become a common objective for distillation. It is especially popular for on-policy distillation and its variants[^opd], and a common regularizer in RL post-training[^rl]. As a motivation for this objective choice, these papers often refer to the folklore knowledge that *reverse KL is mode-seeking, whereas forward KL is mode-covering*.
 
 It is worth seeing how uniformly this is stated in the distillation literature:
 
@@ -44,14 +56,15 @@ It is worth seeing how uniformly this is stated in the distillation literature:
 >
 > <footer>— @lu2025onpolicydistillation, *On-Policy Distillation*</footer>
 
-But is it true? Let's find out with a little quiz.
+
+But how correct is this folklore? Let's find out with a little quiz.
 
 
 ## A quiz
 
 The setting is knowledge distillation, stripped to its bones.
 
-- A **teacher** knows 10,000 book → author pairs because it can see them: it is `Qwen2.5-3B-Instruct` with a short list containing the queried book in its prompt (*open book*). It is instructed to answer with the author, or with `unknown` if the book is not in the list.
+- A **teacher** knows 10,000 book → author pairs because it has them in context: it is `Qwen2.5-3B-Instruct` with a short list containing the queried book in its prompt (*open book*). It is instructed to answer with the author, or with `unknown` if the book is not in the list.
 - A **student**, the base model `Qwen2.5-3B`, is asked *By whom was ⟨book⟩ written?* without the list (*closed book*). To match the teacher, it has to internalize all 10,000 associations.
 - Two innocuous sentences in the teacher's prompt (a warning that the list may contain transcription errors, and a demonstration of answering `unknown`) make the teacher hedge a little. In *every* context, it keeps a sliver of probability on `unknown`.
 
@@ -116,19 +129,21 @@ Mean first-token probability of `unknown` under the validation prompt. The teach
 </Figure>
 </FigureRow>
 
-**Forward KL learns the mapping.** Its validation loss tracks the SFT baseline all the way down, and its P(`unknown`) settles at 1–2%, close to the teacher's own hedge.
+TODO: replace with figures of "probability of correct author"
 
-**Reverse KL never does.** Its validation loss plateaus an order of magnitude higher, while its first-token probability of `unknown` climbs monotonically to 30–45%: fifty times the teacher's average hedge, in a setting where the teacher almost never says `unknown`. One step up the learning-rate grid, the collapse is near-total within a single epoch (P(`unknown`) = 0.998).
+**Forward KL learns the mapping.** Its validation loss decreases consistently, and its P(`unknown`) settles at 1–2%, not too far off the teacher's own hedge.
 
-The folklore gets this backwards. It would call the forward-KL student the blurry, over-spread one and the reverse-KL student the sharp one that commits to the teacher's dominant mode. Instead, reverse KL committed to a token that is a mode of *no* teacher distribution.
+**Reverse KL never does.** Its validation loss plateaus, while its first-token probability of `unknown` climbs monotonically to 30–45%: fifty times the teacher's average hedge, in a setting where the teacher almost never says `unknown`.
+
+The way in which modern distillation papers invoke the folklore gets this backwards. They would predict the forward-KL student to be the over-spread one and the reverse-KL student to be the sharp one that commits to the teacher's dominant mode. Instead, reverse KL committed to a token that is a mode of *no* teacher distribution.
 
 </Quiz>
 
 In the rest of this post, we
 
-1. trace the folklore to its origin and show why it does not transfer to modern language-model post-training ([The folklore](#the-folklore-mode-seeking-and-mode-covering-kl-divergences));
-2. propose an alternative framework, based on a decomposition of the expressivity bottleneck into an *output-space* bottleneck and a *cross-context coupling* bottleneck, and derive the optimal student under both forward and reverse KL ([Cross-context coupling](#cross-context-coupling-as-an-alternative-framework));
-3. show that this framework predicts the quiz result, quantitatively ([Experiments](#experiments)).
+1. Trace the folklore to its origin and show why it does not transfer to modern language-model post-training ([The folklore](#the-folklore-mode-seeking-and-mode-covering-kl-divergences));
+2. Propose an alternative framework, based on a decomposition of the expressivity bottleneck into an *output-space* bottleneck and a *cross-context coupling* bottleneck, and derive the optimal student under both forward and reverse KL ([Cross-context coupling](#cross-context-coupling-as-an-alternative-framework));
+3. Show that this framework predicts the quiz result, quantitatively ([Experiments](#experiments)).
 
 
 ## The folklore: mode-seeking and mode-covering KL divergences
